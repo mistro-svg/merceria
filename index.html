@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Magazzino Merceria</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #F7F5F0; --surface: #FFFFFF; --surface2: #F0EDE6;
+    --border: rgba(0,0,0,0.10); --border2: rgba(0,0,0,0.18);
+    --text: #1A1916; --text2: #6B6860; --text3: #9B9890;
+    --accent: #2D5A3D; --accent-light: #E8F0EB; --accent-text: #1A3D26;
+    --warn: #7A4F1A; --warn-bg: #FDF3E3;
+    --danger: #8B2020; --danger-bg: #FDF0F0;
+    --radius: 10px; --radius-sm: 6px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 0 0 0.5px rgba(0,0,0,0.06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 2rem; display: flex; align-items: center;
+    justify-content: space-between; height: 60px;
+    position: sticky; top: 0; z-index: 50; gap: 12px;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .logo-icon { width: 32px; height: 32px; background: var(--accent); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+  .logo h1 { font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+  nav { display: flex; gap: 2px; }
+  .nav-btn { padding: 6px 16px; font-size: 13px; font-family: 'DM Sans', sans-serif; border: none; background: transparent; color: var(--text2); cursor: pointer; border-radius: var(--radius-sm); font-weight: 500; transition: all 0.15s; }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+  .nav-btn.active { background: var(--accent-light); color: var(--accent-text); }
+
+  #sync-bar { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text3); margin-left: auto; }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); flex-shrink: 0; transition: background 0.3s; }
+  .sync-dot.synced  { background: #3B6D11; }
+  .sync-dot.syncing { background: #BA7517; animation: pulse 1s infinite; }
+  .sync-dot.error   { background: var(--danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  #btn-drive { font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500; padding: 5px 12px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); cursor: pointer; height: 30px; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s; white-space: nowrap; }
+  #btn-drive:hover { background: var(--surface2); }
+  #btn-drive.connected { border-color: #9BC4A8; background: var(--accent-light); color: var(--accent-text); }
+
+  .main { flex: 1; padding: 2rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--surface); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .stat-card .label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); margin-bottom: 6px; }
+  .stat-card .value { font-size: 26px; font-weight: 600; color: var(--text); font-family: 'DM Mono', monospace; }
+  .stat-card.warn .value { color: var(--warn); }
+  .stat-card.danger .value { color: var(--danger); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .toolbar { display: flex; gap: 8px; margin-bottom: 1rem; align-items: center; flex-wrap: wrap; }
+  .toolbar input, .toolbar select { font-family: 'DM Sans', sans-serif; font-size: 13px; padding: 7px 12px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); height: 36px; outline: none; transition: border-color 0.15s; }
+  .toolbar input { flex: 1; min-width: 180px; }
+  .toolbar input:focus, .toolbar select:focus { border-color: var(--accent); }
+
+  .btn { font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; padding: 7px 14px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); cursor: pointer; height: 36px; white-space: nowrap; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px; }
+  .btn:hover { background: var(--surface2); }
+  .btn.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn.primary:hover { background: var(--accent-text); }
+  .btn.success { color: var(--accent-text); border-color: #9BC4A8; background: var(--accent-light); }
+  .btn.success:hover { background: #d6e8dc; }
+  .btn.danger { color: var(--danger); border-color: #E8AAAA; background: var(--danger-bg); }
+  .btn.danger:hover { background: #f7d9d9; }
+  .btn.sm { padding: 4px 10px; font-size: 12px; height: 28px; }
+
+  .table-wrap { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); border-bottom: 1px solid var(--border); background: var(--bg); }
+  tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover td { background: #FAFAF8; }
+  .mono { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text2); }
+
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+  .badge.fili      { background: #EEF0FD; color: #3B3F9A; }
+  .badge.bottoni   { background: #FDF3E3; color: #7A4F1A; }
+  .badge.stoffe    { background: var(--accent-light); color: var(--accent-text); }
+  .badge.accessori { background: #F3EDF8; color: #5B2E82; }
+  .badge.ok        { background: var(--accent-light); color: var(--accent-text); }
+  .badge.warn      { background: var(--warn-bg); color: var(--warn); }
+  .badge.esaurito  { background: var(--danger-bg); color: var(--danger); }
+  .badge.carico    { background: var(--accent-light); color: var(--accent-text); }
+  .badge.scarico   { background: var(--danger-bg); color: var(--danger); }
+
+  .actions { display: flex; gap: 4px; }
+  .qta-display { font-family: 'DM Mono', monospace; font-weight: 600; font-size: 15px; }
+  .qta-low  { color: var(--warn); }
+  .qta-zero { color: var(--danger); }
+  .qta-ok   { color: var(--accent-text); }
+  tr.mov-in  td:first-child { border-left: 3px solid var(--accent); }
+  tr.mov-out td:first-child { border-left: 3px solid #E24B4A; }
+
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 100; align-items: center; justify-content: center; padding: 1rem; overflow-y: auto; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius); box-shadow: 0 8px 30px rgba(0,0,0,0.15); padding: 1.5rem; width: 100%; max-width: 460px; animation: popIn 0.18s ease; margin: auto; }
+  @keyframes popIn { from{transform:scale(0.96);opacity:0} to{transform:scale(1);opacity:1} }
+  .modal h2 { font-size: 17px; font-weight: 600; margin-bottom: 1.25rem; }
+  .form-row { margin-bottom: 12px; }
+  .form-row label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .form-row input, .form-row select { width: 100%; font-family: 'DM Sans', sans-serif; font-size: 14px; padding: 8px 11px; border: 1px solid var(--border2); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); outline: none; transition: border-color 0.15s; }
+  .form-row input:focus, .form-row select:focus { border-color: var(--accent); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+
+  .margine-box  { display:inline-flex; align-items:center; font-family:'DM Mono',monospace; font-size:12px; font-weight:600; }
+  .margine-high { color: var(--accent-text); } .margine-mid { color: var(--warn); } .margine-low { color: var(--danger); }
+  .margine-none { color: var(--text3); font-family:'DM Sans',sans-serif; font-size:12px; font-weight:400; }
+  .input-prefix { position:relative; display:flex; align-items:center; }
+  .input-prefix span { position:absolute; left:10px; font-size:13px; color:var(--text3); pointer-events:none; }
+  .input-prefix input { padding-left:22px !important; }
+  .margine-preview { background:var(--surface2); border-radius:var(--radius-sm); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; margin-top:4px; }
+  .margine-preview .mp-label { font-size:12px; color:var(--text2); }
+  .margine-preview .mp-value { font-size:18px; font-weight:600; font-family:'DM Mono',monospace; }
+  .barcode-val { font-family:'DM Mono',monospace; font-size:11px; color:var(--text3); letter-spacing:0.5px; }
+
+  .empty-state { text-align:center; padding:3rem 2rem; color:var(--text3); }
+  .empty-state .icon { font-size:2.5rem; margin-bottom:0.75rem; }
+
+  #toast { position:fixed; bottom:1.5rem; right:1.5rem; background:var(--text); color:white; padding:10px 18px; border-radius:var(--radius-sm); font-size:13px; font-weight:500; z-index:200; opacity:0; transform:translateY(8px); transition:all 0.2s; pointer-events:none; }
+  #toast.show { opacity:1; transform:translateY(0); }
+  #toast.success { background:var(--accent); }
+  #toast.error   { background:var(--danger); }
+
+  /* Login screen */
+  #login-screen { display:none; position:fixed; inset:0; background:var(--bg); z-index:300; align-items:center; justify-content:center; flex-direction:column; gap:1.5rem; }
+  #login-screen.show { display:flex; }
+  .login-card { background:var(--surface); border-radius:var(--radius); box-shadow:0 4px 24px rgba(0,0,0,0.10); padding:2.5rem 2rem; width:100%; max-width:380px; text-align:center; }
+  .login-card .li { width:52px; height:52px; background:var(--accent); border-radius:12px; display:flex; align-items:center; justify-content:center; color:white; font-size:24px; margin:0 auto 1.25rem; }
+  .login-card h2 { font-size:20px; font-weight:600; margin-bottom:0.5rem; }
+  .login-card p  { font-size:13px; color:var(--text2); margin-bottom:1.5rem; line-height:1.6; }
+  #btn-login { width:100%; padding:11px; font-family:'DM Sans',sans-serif; font-size:14px; font-weight:600; border:none; background:var(--accent); color:white; border-radius:var(--radius-sm); cursor:pointer; transition:background 0.15s; display:flex; align-items:center; justify-content:center; gap:10px; }
+  #btn-login:hover { background:var(--accent-text); }
+  .login-note { font-size:11px; color:var(--text3); margin-top:1rem; }
+
+  @media (max-width:800px) { .stats{grid-template-columns:repeat(3,1fr)} .main{padding:1rem} header{padding:0 1rem} #sync-bar span{display:none} }
+  @media (max-width:500px)  { .stats{grid-template-columns:repeat(2,1fr)} .form-grid{grid-template-columns:1fr} }
+  ::-webkit-scrollbar{width:6px;height:6px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="login-card">
+    <div class="li">&#9901;</div>
+    <h2>Magazzino Merceria</h2>
+    <p>Accedi con Google per sincronizzare il tuo magazzino su tutti i dispositivi tramite Google Drive.</p>
+    <button id="btn-login" onclick="driveLogin()">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30.1 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
+      Accedi con Google
+    </button>
+    <p class="login-note">I dati vengono salvati in un file privato nel tuo Google Drive (cartella appDataFolder, non visibile nelle cartelle normali).</p>
+  </div>
+</div>
+
+<div class="app">
+<header>
+  <div class="logo">
+    <div class="logo-icon">&#9901;</div>
+    <h1>Magazzino Merceria</h1>
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="switchTab('prodotti',this)">Prodotti</button>
+    <button class="nav-btn" onclick="switchTab('movimenti',this)">Movimenti</button>
+  </nav>
+  <div id="sync-bar">
+    <div class="sync-dot" id="sync-dot"></div>
+    <span id="sync-label">Non connesso</span>
+    <button id="btn-drive" onclick="driveLogin()">Connetti Drive</button>
+  </div>
+</header>
+
+<div class="main">
+  <div class="stats" id="stats-bar"></div>
+
+  <div id="sec-prodotti" class="section active">
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="&#128269; Cerca per nome, codice o barcode..." oninput="renderProdotti()">
+      <select id="filter-cat" onchange="renderProdotti()">
+        <option value="">Tutte le categorie</option>
+        <option value="fili">Fili e filati</option>
+        <option value="bottoni">Bottoni e merceria</option>
+        <option value="stoffe">Stoffe e tessuti</option>
+        <option value="accessori">Accessori vari</option>
+      </select>
+      <select id="filter-stato" onchange="renderProdotti()">
+        <option value="">Tutti gli stati</option>
+        <option value="ok">OK</option>
+        <option value="warn">Scorta bassa</option>
+        <option value="esaurito">Esauriti</option>
+      </select>
+      <div style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn success" onclick="exportProdottiCSV()">&#8595; CSV</button>
+        <button class="btn primary" onclick="openModal('add')">+ Nuovo articolo</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Codice</th><th>Nome articolo</th><th>Categoria</th><th>Unità</th>
+          <th style="text-align:right">Giacenza</th>
+          <th style="text-align:right">P. Acquisto</th>
+          <th style="text-align:right">P. Vendita</th>
+          <th style="text-align:right">Margine</th>
+          <th>Stato</th><th></th>
+        </tr></thead>
+        <tbody id="tbody-prodotti"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="sec-movimenti" class="section">
+    <div class="toolbar">
+      <select id="filter-mov-art" onchange="renderMovimenti()"><option value="">Tutti gli articoli</option></select>
+      <select id="filter-mov-tipo" onchange="renderMovimenti()">
+        <option value="">Tutti i tipi</option>
+        <option value="carico">Carico</option>
+        <option value="scarico">Scarico</option>
+      </select>
+      <input type="date" id="filter-mov-data" onchange="renderMovimenti()" style="width:150px">
+      <div style="margin-left:auto;display:flex;gap:6px">
+        <button class="btn success" onclick="openMovModal('carico')">+ Carico</button>
+        <button class="btn danger"  onclick="openMovModal('scarico')">&#8722; Scarico</button>
+        <button class="btn" onclick="exportMovCSV()">&#8595; CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Data</th><th>Codice</th><th>Articolo</th>
+          <th>Tipo</th><th style="text-align:right">Quantità</th><th>Note</th>
+        </tr></thead>
+        <tbody id="tbody-movimenti"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL PRODOTTO -->
+<div class="overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h2 id="modal-title">Nuovo articolo</h2>
+    <div class="form-grid">
+      <div class="form-row"><label>Codice articolo</label><input id="f-codice" placeholder="es. FIL-001"></div>
+      <div class="form-row"><label>Categoria</label>
+        <select id="f-cat">
+          <option value="fili">Fili e filati</option><option value="bottoni">Bottoni e merceria</option>
+          <option value="stoffe">Stoffe e tessuti</option><option value="accessori">Accessori vari</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label>Nome articolo</label><input id="f-nome" placeholder="es. Filo cotone rosso n.40"></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Unità di misura</label>
+        <select id="f-um">
+          <option value="pz">pz — pezzi</option><option value="m">m — metri</option>
+          <option value="cm">cm — centimetri</option><option value="g">g — grammi</option>
+          <option value="kg">kg</option><option value="rotolo">rotolo</option>
+          <option value="bobina">bobina</option><option value="conf">conf.</option>
+          <option value="matassa">matassa</option>
+        </select>
+      </div>
+      <div class="form-row"><label>Quantità iniziale</label><input id="f-qta" type="number" min="0" value="0"></div>
+    </div>
+    <div class="form-row"><label>Scorta minima (avviso)</label><input id="f-min" type="number" min="0" value="5"></div>
+    <div class="form-row"><label>Codice a barre (EAN / barcode)</label><input id="f-barcode" placeholder="es. 8001234567890" maxlength="30"></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Prezzo acquisto (€)</label>
+        <div class="input-prefix"><span>€</span><input id="f-pacq" type="number" min="0" step="0.01" placeholder="0.00" oninput="updateMarginePreview()"></div>
+      </div>
+      <div class="form-row"><label>Prezzo vendita (€)</label>
+        <div class="input-prefix"><span>€</span><input id="f-pvend" type="number" min="0" step="0.01" placeholder="0.00" oninput="updateMarginePreview()"></div>
+      </div>
+    </div>
+    <div class="margine-preview" id="margine-preview" style="display:none">
+      <span class="mp-label">Margine calcolato</span>
+      <span class="mp-value" id="mp-val">—</span>
+    </div>
+    <div class="form-row"><label>Note / descrizione</label><input id="f-note-art" placeholder="Colore, marca, riferimento fornitore..."></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal()">Annulla</button>
+      <button class="btn primary" onclick="saveArticolo()">Salva articolo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MOVIMENTO -->
+<div class="overlay" id="mov-overlay" onclick="if(event.target===this)closeMovModal()">
+  <div class="modal">
+    <h2 id="mov-modal-title">Registra carico</h2>
+    <div class="form-row"><label>Articolo</label><select id="m-art" onchange="updateUm()"></select></div>
+    <div class="form-grid">
+      <div class="form-row"><label>Quantità (<span id="um-label">pz</span>)</label><input id="m-qta" type="number" min="0.01" step="0.01" value="1"></div>
+      <div class="form-row"><label>Data</label><input id="m-data" type="date"></div>
+    </div>
+    <div class="form-row"><label>Note</label><input id="m-note" placeholder="Fornitore, numero bolla, motivo scarico..."></div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeMovModal()">Annulla</button>
+      <button class="btn primary" onclick="saveMovimento()">Registra</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+var CLIENT_ID = '907560207010-3a4jeaoc740navp6ertqvbj4577hpi68.apps.googleusercontent.com';
+var SCOPES    = 'https://www.googleapis.com/auth/drive.appdata';
+var FILE_NAME = 'magazzino_merceria_data.json';
+
+var prodotti  = [];
+var movimenti = [];
+var editIdx   = -1;
+var movTipo   = 'carico';
+var preselArt = -1;
+var accessToken  = null;
+var driveFileId  = null;
+var saveTimer    = null;
+
+// ── Helpers ───────────────────────────────────────────────
+function today() { return new Date().toISOString().split('T')[0]; }
+function fmtDate(d) { if(!d) return '—'; var p=d.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
+function catLabel(c) { return {fili:'Fili e filati',bottoni:'Bottoni e merceria',stoffe:'Stoffe e tessuti',accessori:'Accessori vari'}[c]||c; }
+function getStato(p) { if(p.qta===0)return'esaurito'; if(p.qta<=p.min)return'warn'; return'ok'; }
+function getStatoLabel(p) { return{esaurito:'Esaurito',warn:'Scorta bassa',ok:'OK'}[getStato(p)]; }
+function fmt(n) { return parseFloat(n)%1===0?parseInt(n):parseFloat(n).toFixed(2); }
+function calcMargine(p) { var a=parseFloat(p.pacq)||0,v=parseFloat(p.pvend)||0; if(!a||!v)return null; return(v-a)/a*100; }
+function fmtEur(n) { if(!n&&n!==0)return'—'; return parseFloat(n).toFixed(2)+' €'; }
+function margineHtml(p) {
+  var m=calcMargine(p);
+  if(m===null)return'<span class="margine-none">—</span>';
+  var cls=m>=40?'margine-high':m>=20?'margine-mid':'margine-low';
+  return'<span class="margine-box '+cls+'">'+m.toFixed(1)+'%</span>';
+}
+function toast(msg,type) {
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.className='show '+(type||'');
+  clearTimeout(t._t); t._t=setTimeout(()=>{t.className=''},2800);
+}
+function setSyncStatus(state,label) {
+  document.getElementById('sync-dot').className='sync-dot '+state;
+  document.getElementById('sync-label').textContent=label;
+}
+
+// ── Google OAuth ──────────────────────────────────────────
+function driveLogin() {
+  if(typeof google==='undefined'){ toast('Google non disponibile. Verifica la connessione.','error'); return; }
+  var client=google.accounts.oauth2.initTokenClient({
+    client_id:CLIENT_ID, scope:SCOPES,
+    callback:function(resp) {
+      if(resp.error){ setSyncStatus('error','Errore accesso'); toast('Accesso negato: '+resp.error,'error'); return; }
+      accessToken=resp.access_token;
+      document.getElementById('login-screen').classList.remove('show');
+      var btn=document.getElementById('btn-drive');
+      btn.textContent='✓ Drive connesso'; btn.classList.add('connected'); btn.onclick=null;
+      setSyncStatus('syncing','Caricamento...');
+      loadFromDrive();
+    }
+  });
+  client.requestAccessToken();
+}
+
+// ── Drive API ─────────────────────────────────────────────
+async function findFile() {
+  var r=await fetch(
+    "https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=name%3D'"+FILE_NAME+"'&fields=files(id)",
+    {headers:{Authorization:'Bearer '+accessToken}}
+  );
+  var d=await r.json();
+  return d.files&&d.files.length?d.files[0].id:null;
+}
+
+async function loadFromDrive() {
+  try {
+    setSyncStatus('syncing','Caricamento...');
+    driveFileId=await findFile();
+    if(driveFileId) {
+      var r=await fetch('https://www.googleapis.com/drive/v3/files/'+driveFileId+'?alt=media',
+        {headers:{Authorization:'Bearer '+accessToken}});
+      var data=await r.json();
+      prodotti=data.prodotti||[]; movimenti=data.movimenti||[];
+    } else {
+      loadDemoData();
+      await saveToDrive();
+    }
+    renderAll();
+    setSyncStatus('synced','Sincronizzato');
+  } catch(e) {
+    setSyncStatus('error','Errore caricamento');
+    toast('Errore Drive, uso dati locali.','error');
+    loadLocal();
+  }
+}
+
+async function saveToDrive() {
+  if(!accessToken){ saveLocal(); return; }
+  setSyncStatus('syncing','Salvataggio...');
+  try {
+    var body=JSON.stringify({prodotti,movimenti});
+    var meta=JSON.stringify({name:FILE_NAME,parents:['appDataFolder']});
+    var form=new FormData();
+    form.append('metadata',new Blob([meta],{type:'application/json'}));
+    form.append('file',new Blob([body],{type:'application/json'}));
+    var url=driveFileId
+      ?'https://www.googleapis.com/upload/drive/v3/files/'+driveFileId+'?uploadType=multipart'
+      :'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+    var method=driveFileId?'PATCH':'POST';
+    var r=await fetch(url,{method,headers:{Authorization:'Bearer '+accessToken},body:form});
+    var d=await r.json();
+    if(d.id) driveFileId=d.id;
+    saveLocal();
+    setSyncStatus('synced','Sincronizzato');
+  } catch(e) {
+    setSyncStatus('error','Errore salvataggio');
+    toast('Errore Drive. Dati salvati localmente.','error');
+    saveLocal();
+  }
+}
+
+function saveLocal() {
+  localStorage.setItem('merc_v3_prodotti',JSON.stringify(prodotti));
+  localStorage.setItem('merc_v3_movimenti',JSON.stringify(movimenti));
+}
+function loadLocal() {
+  prodotti=JSON.parse(localStorage.getItem('merc_v3_prodotti')||'[]');
+  movimenti=JSON.parse(localStorage.getItem('merc_v3_movimenti')||'[]');
+  if(!prodotti.length) loadDemoData();
+  renderAll(); setSyncStatus('offline','Solo locale');
+}
+function save() {
+  saveLocal();
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(saveToDrive,800);
+}
+
+function loadDemoData() {
+  prodotti=[
+    {codice:'FIL-001',nome:'Filo cotone rosso n.40',cat:'fili',um:'bobina',qta:12,min:5,note:'',barcode:'8001111000011',pacq:1.20,pvend:2.50},
+    {codice:'FIL-002',nome:'Filo seta avorio n.60',cat:'fili',um:'bobina',qta:3,min:5,note:'Conservare lontano dalla luce',barcode:'',pacq:3.50,pvend:6.90},
+    {codice:'FIL-003',nome:'Filo lana merino blu',cat:'fili',um:'matassa',qta:18,min:8,note:'',barcode:'8002222000033',pacq:2.80,pvend:5.50},
+    {codice:'BOT-001',nome:'Bottoni madreperla 15mm',cat:'bottoni',um:'pz',qta:250,min:50,note:'',barcode:'8003333000044',pacq:0.15,pvend:0.40},
+    {codice:'BOT-002',nome:'Bottoni legno vintage 20mm',cat:'bottoni',um:'pz',qta:8,min:20,note:'Quasi esauriti — riordinare',barcode:'',pacq:0.20,pvend:0.60},
+    {codice:'BOT-003',nome:'Bottoni metallo dorato 12mm',cat:'bottoni',um:'pz',qta:120,min:30,note:'',barcode:'8003333000055',pacq:0.25,pvend:0.70},
+    {codice:'STO-001',nome:'Cotone bianco tinta unita',cat:'stoffe',um:'m',qta:45,min:10,note:'',barcode:'',pacq:3.00,pvend:7.50},
+    {codice:'STO-002',nome:'Pizzo valencienne 5cm',cat:'stoffe',um:'m',qta:0,min:5,note:'In attesa di spedizione',barcode:'8005555000077',pacq:4.50,pvend:9.00},
+    {codice:'STO-003',nome:'Flanella grigio chiaro',cat:'stoffe',um:'m',qta:22,min:8,note:'',barcode:'',pacq:2.20,pvend:5.00},
+    {codice:'ACC-001',nome:'Cerniera invisibile 22cm',cat:'accessori',um:'pz',qta:35,min:10,note:'',barcode:'8006666000088',pacq:0.80,pvend:1.90},
+    {codice:'ACC-002',nome:'Elastico piatto 2cm',cat:'accessori',um:'m',qta:80,min:20,note:'',barcode:'8006666000099',pacq:0.40,pvend:1.00},
+    {codice:'ACC-003',nome:'Spilloni da sarto',cat:'accessori',um:'conf',qta:4,min:5,note:'Quasi finiti',barcode:'',pacq:1.10,pvend:2.20},
+  ];
+  movimenti=[];
+}
+
+// ── Render ────────────────────────────────────────────────
+function renderAll() { renderProdotti(); updateStats(); }
+
+function updateStats() {
+  var tot=prodotti.length, ok=prodotti.filter(p=>p.qta>p.min).length;
+  var bas=prodotti.filter(p=>p.qta>0&&p.qta<=p.min).length;
+  var es=prodotti.filter(p=>p.qta===0).length;
+  var ogg=movimenti.filter(m=>m.data===today()).length;
+  document.getElementById('stats-bar').innerHTML=
+    sc('Articoli totali',tot,'')+sc('Disponibili',ok,'')+
+    sc('Scorta bassa',bas,bas>0?'warn':'')+
+    sc('Esauriti',es,es>0?'danger':'')+
+    sc('Mov. oggi',ogg,'');
+}
+function sc(l,v,cls){ return'<div class="stat-card '+cls+'"><div class="label">'+l+'</div><div class="value">'+v+'</div></div>'; }
+
+function switchTab(t,el) {
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('sec-'+t).classList.add('active');
+  if(t==='movimenti'){populateMovFiltroArt();renderMovimenti();}
+}
+
+function renderProdotti() {
+  var q=document.getElementById('search').value.toLowerCase();
+  var cat=document.getElementById('filter-cat').value;
+  var stato=document.getElementById('filter-stato').value;
+  var rows=prodotti.filter(p=>
+    (!q||p.nome.toLowerCase().includes(q)||p.codice.toLowerCase().includes(q)||(p.barcode&&p.barcode.includes(q)))&&
+    (!cat||p.cat===cat)&&(!stato||getStato(p)===stato)
+  );
+  var tb=document.getElementById('tbody-prodotti');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="10"><div class="empty-state"><div class="icon">&#128218;</div><p>Nessun articolo trovato</p></div></td></tr>';return;}
+  tb.innerHTML=rows.map(function(p){
+    var ri=prodotti.indexOf(p), st=getStato(p);
+    var qCls=st==='esaurito'?'qta-zero':st==='warn'?'qta-low':'qta-ok';
+    var bc=p.barcode?'<br><span class="barcode-val">&#9641; '+p.barcode+'</span>':'';
+    return'<tr>'+
+      '<td><span class="mono">'+p.codice+'</span></td>'+
+      '<td>'+p.nome+bc+(p.note?'<br><span style="font-size:11px;color:var(--text3)">'+p.note+'</span>':'')+'</td>'+
+      '<td><span class="badge '+p.cat+'">'+catLabel(p.cat)+'</span></td>'+
+      '<td style="color:var(--text2)">'+p.um+'</td>'+
+      '<td style="text-align:right"><span class="qta-display '+qCls+'">'+fmt(p.qta)+'</span><br><span style="font-size:10px;color:var(--text3)">min '+fmt(p.min)+'</span></td>'+
+      '<td style="text-align:right;font-family:\'DM Mono\',monospace;font-size:13px;color:var(--text2)">'+fmtEur(p.pacq)+'</td>'+
+      '<td style="text-align:right;font-family:\'DM Mono\',monospace;font-size:13px">'+fmtEur(p.pvend)+'</td>'+
+      '<td style="text-align:right">'+margineHtml(p)+'</td>'+
+      '<td><span class="badge '+st+'">'+getStatoLabel(p)+'</span></td>'+
+      '<td><div class="actions">'+
+        '<button class="btn sm success" onclick="openMovModal(\'carico\','+ri+')">+</button>'+
+        '<button class="btn sm danger" onclick="openMovModal(\'scarico\','+ri+')">&#8722;</button>'+
+        '<button class="btn sm" onclick="openModal(\'edit\','+ri+')">Modifica</button>'+
+        '<button class="btn sm danger" onclick="deleteArt('+ri+')">Elimina</button>'+
+      '</div></td></tr>';
+  }).join('');
+}
+
+function openModal(mode,idx) {
+  editIdx=mode==='edit'?idx:-1;
+  document.getElementById('modal-title').textContent=mode==='edit'?'Modifica articolo':'Nuovo articolo';
+  var p=mode==='edit'?prodotti[idx]:null;
+  document.getElementById('f-codice').value   =p?p.codice:'';
+  document.getElementById('f-nome').value     =p?p.nome:'';
+  document.getElementById('f-cat').value      =p?p.cat:'fili';
+  document.getElementById('f-um').value       =p?p.um:'pz';
+  document.getElementById('f-qta').value      =p?p.qta:0;
+  document.getElementById('f-min').value      =p?p.min:5;
+  document.getElementById('f-note-art').value =p?(p.note||''):'';
+  document.getElementById('f-barcode').value  =p?(p.barcode||''):'';
+  document.getElementById('f-pacq').value     =p?(p.pacq||''):'';
+  document.getElementById('f-pvend').value    =p?(p.pvend||''):'';
+  updateMarginePreview();
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('f-codice').focus(),80);
+}
+function closeModal(){document.getElementById('modal-overlay').classList.remove('open');}
+
+function saveArticolo() {
+  var codice=document.getElementById('f-codice').value.trim().toUpperCase();
+  var nome=document.getElementById('f-nome').value.trim();
+  if(!codice||!nome){toast('Inserisci codice e nome.','error');return;}
+  if(editIdx<0&&prodotti.find(x=>x.codice===codice)){toast('Codice già esistente.','error');return;}
+  var p={codice,nome,
+    cat:document.getElementById('f-cat').value,
+    um:document.getElementById('f-um').value,
+    qta:parseFloat(document.getElementById('f-qta').value)||0,
+    min:parseFloat(document.getElementById('f-min').value)||0,
+    note:document.getElementById('f-note-art').value.trim(),
+    barcode:document.getElementById('f-barcode').value.trim(),
+    pacq:parseFloat(document.getElementById('f-pacq').value)||0,
+    pvend:parseFloat(document.getElementById('f-pvend').value)||0
+  };
+  if(editIdx>=0) prodotti[editIdx]=p; else prodotti.push(p);
+  save(); renderProdotti(); updateStats(); closeModal();
+  toast(editIdx>=0?'Articolo aggiornato.':'Articolo aggiunto.','success');
+}
+
+function updateMarginePreview() {
+  var a=parseFloat(document.getElementById('f-pacq').value)||0;
+  var v=parseFloat(document.getElementById('f-pvend').value)||0;
+  var box=document.getElementById('margine-preview'), val=document.getElementById('mp-val');
+  if(!a||!v){box.style.display='none';return;}
+  box.style.display='flex';
+  var m=(v-a)/a*100, cls=m>=40?'margine-high':m>=20?'margine-mid':'margine-low';
+  val.className='mp-value '+cls;
+  val.textContent=m.toFixed(1)+'%  (+'+(v-a).toFixed(2)+' €)';
+}
+
+function deleteArt(i) {
+  if(!confirm('Eliminare "'+prodotti[i].nome+'"?'))return;
+  prodotti.splice(i,1); save(); renderProdotti(); updateStats(); toast('Articolo eliminato.');
+}
+
+function populateMovFiltroArt() {
+  var cur=document.getElementById('filter-mov-art').value;
+  document.getElementById('filter-mov-art').innerHTML='<option value="">Tutti gli articoli</option>'+
+    prodotti.map(p=>'<option value="'+p.codice+'"'+(cur===p.codice?' selected':'')+'>'+p.codice+' — '+p.nome+'</option>').join('');
+}
+function renderMovimenti() {
+  populateMovFiltroArt();
+  var art=document.getElementById('filter-mov-art').value;
+  var tipo=document.getElementById('filter-mov-tipo').value;
+  var data=document.getElementById('filter-mov-data').value;
+  var rows=[...movimenti].reverse().filter(m=>(!art||m.codice===art)&&(!tipo||m.tipo===tipo)&&(!data||m.data===data));
+  var tb=document.getElementById('tbody-movimenti');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="6"><div class="empty-state"><div class="icon">&#128203;</div><p>Nessun movimento</p></div></td></tr>';return;}
+  tb.innerHTML=rows.map(function(m){
+    var cls=m.tipo==='carico'?'mov-in':'mov-out';
+    var segno=m.tipo==='carico'?'+':'−';
+    var color=m.tipo==='carico'?'var(--accent-text)':'var(--danger)';
+    return'<tr class="'+cls+'">'+
+      '<td style="color:var(--text2)">'+fmtDate(m.data)+'</td>'+
+      '<td><span class="mono">'+m.codice+'</span></td>'+
+      '<td>'+m.nome+'</td>'+
+      '<td><span class="badge '+m.tipo+'">'+(m.tipo==='carico'?'Carico':'Scarico')+'</span></td>'+
+      '<td style="text-align:right;font-family:\'DM Mono\',monospace;font-weight:600;color:'+color+'">'+segno+fmt(m.qta)+' '+m.um+'</td>'+
+      '<td style="color:var(--text3);font-size:13px">'+(m.note||'—')+'</td></tr>';
+  }).join('');
+}
+
+function openMovModal(tipo,idx) {
+  movTipo=tipo; preselArt=(idx!==undefined)?idx:-1;
+  document.getElementById('mov-modal-title').textContent=tipo==='carico'?'+ Registra carico':'− Registra scarico';
+  document.getElementById('m-data').value=today();
+  document.getElementById('m-qta').value=1;
+  document.getElementById('m-note').value='';
+  var sel=document.getElementById('m-art');
+  sel.innerHTML=prodotti.map((p,i)=>'<option value="'+i+'"'+(i===preselArt?' selected':'')+'>'+p.codice+' — '+p.nome+'</option>').join('');
+  updateUm();
+  document.getElementById('mov-overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('m-qta').focus(),80);
+}
+function closeMovModal(){document.getElementById('mov-overlay').classList.remove('open');}
+function updateUm(){var idx=parseInt(document.getElementById('m-art').value);if(prodotti[idx])document.getElementById('um-label').textContent=prodotti[idx].um;}
+
+function saveMovimento() {
+  var artIdx=parseInt(document.getElementById('m-art').value);
+  var qta=parseFloat(document.getElementById('m-qta').value);
+  if(!qta||qta<=0){toast('Inserisci una quantità valida.','error');return;}
+  var p=prodotti[artIdx];
+  if(movTipo==='scarico'&&qta>p.qta){if(!confirm('Quantità ('+qta+') supera la giacenza ('+p.qta+' '+p.um+'). Continuare?'))return;}
+  movimenti.push({tipo:movTipo,codice:p.codice,nome:p.nome,um:p.um,qta,
+    data:document.getElementById('m-data').value||today(),
+    note:document.getElementById('m-note').value.trim()});
+  if(movTipo==='carico') p.qta=parseFloat((p.qta+qta).toFixed(4));
+  else p.qta=Math.max(0,parseFloat((p.qta-qta).toFixed(4)));
+  save(); renderProdotti(); updateStats(); closeMovModal();
+  toast(movTipo==='carico'?'Carico registrato.':'Scarico registrato.','success');
+}
+
+function downloadCSV(content,filename) {
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\uFEFF'+content],{type:'text/csv;charset=utf-8;'}));
+  a.download=filename; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  toast('CSV scaricato.');
+}
+function exportProdottiCSV() {
+  var h='Codice,Nome,Categoria,Unità,Giacenza,Scorta min,Barcode,P.Acquisto,P.Vendita,Margine%,Stato,Note\n';
+  var r=prodotti.map(p=>{var m=calcMargine(p);return[p.codice,'"'+p.nome+'"',catLabel(p.cat),p.um,p.qta,p.min,p.barcode||'',p.pacq||'',p.pvend||'',m!==null?m.toFixed(1):'',getStatoLabel(p),'"'+(p.note||'')+'"'].join(',');}).join('\n');
+  downloadCSV(h+r,'prodotti_'+today()+'.csv');
+}
+function exportMovCSV() {
+  var h='Data,Codice,Articolo,Tipo,Quantità,Unità,Note\n';
+  var r=movimenti.map(m=>[m.data,m.codice,'"'+m.nome+'"',m.tipo,m.qta,m.um,'"'+(m.note||'')+'"'].join(',')).join('\n');
+  downloadCSV(h+r,'movimenti_'+today()+'.csv');
+}
+
+// ── Init ──────────────────────────────────────────────────
+setSyncStatus('offline','Non connesso');
+document.getElementById('login-screen').classList.add('show');
+renderAll();
+document.getElementById('filter-mov-data').value='';
+</script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+</body>
+</html>
